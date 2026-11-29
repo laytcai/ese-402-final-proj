@@ -404,6 +404,20 @@ def main():
         table, paired = score_test(dev, test, summary)
         table.to_csv(OUT / "test.csv", index=False, float_format="%.4f")
         paired.to_csv(OUT / "test_paired.csv", index=False, float_format="%.4f")
+
+        # how far each unseen element set is from the nearest development set, in elements added or removed
+        dev_sets = {frozenset(k.split("-")) for k in keys[~sealed]}
+        unseen_keys = pd.unique(keys[sealed][unseen])
+        distance = np.array([min(len(frozenset(k.split("-")) ^ d) for d in dev_sets) for k in unseen_keys])
+        test_facts = {
+            "rows": int(sealed.sum()),
+            "materials": int(len(np.unique(groups[sealed]))),
+            "unseen_rows": int(unseen.sum()),
+            "unseen_materials": int(len(np.unique(groups[sealed][unseen]))),
+            "unseen_element_sets": int(len(unseen_keys)),
+            "unseen_sets_one_element_from_development": float(np.mean(distance == 1)),
+        }
+        (OUT / "test_facts.json").write_text(json.dumps(test_facts, indent=2) + "\n")
         print(table.round(3).to_string(index=False))
         print(paired.round(3).to_string(index=False))
         print(f"done in {time.time() - start:.0f} s")

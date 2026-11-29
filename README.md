@@ -27,4 +27,5 @@ python3 -m venv .venv
 | `results/tuning.csv` | CV error for every setting on every grid |
 | `results/test.csv` | Test RMSE on all rows, and split by seen and unseen element sets |
 | `results/test_paired.csv` | Paired differences between models on the test set |
+| `results/test_facts.json` | Test set counts, and how close its unseen element sets are to the development set |
 | `results/facts.json` | Data counts, the checks against the paper, and the repeated-material floor |
