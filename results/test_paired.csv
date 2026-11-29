@@ -1,0 +1,10 @@
+a,b,subset,diff,ci_low,ci_high
+knn,ridge,all,-6.4986,-7.3456,-5.6776
+knn,ridge,seen,-6.6133,-7.4967,-5.7406
+knn,ridge,unseen,-5.7514,-8.2491,-3.2771
+boosting,ridge,all,-7.9707,-8.8263,-7.1409
+boosting,ridge,seen,-7.9381,-8.8516,-7.0370
+boosting,ridge,unseen,-8.1952,-10.2937,-6.0632
+boosting,knn,all,-1.4721,-1.9317,-1.0273
+boosting,knn,seen,-1.3248,-1.7891,-0.8914
+boosting,knn,unseen,-2.4438,-4.0265,-0.9598
