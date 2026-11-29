@@ -1,5 +1,5 @@
-# Key figure: RMSE per model under random and grouped CV, and the paired gap between them.
-# Run after baseline.py.
+# Figures: CV RMSE by model under the three schemes, and the sealed test set against the CV estimates.
+# Run after analysis.py, and after analysis.py --test for the second figure.
 
 from pathlib import Path
 
@@ -11,13 +11,10 @@ import numpy as np
 import pandas as pd
 
 OUT = Path(__file__).resolve().parent / "results"
-MODELS = {"mean": "Mean", "least squares": "Least\nsquares", "ridge": "Ridge", "knn": "kNN"}
-COLORS = {"random": "#2a78d6", "grouped": "#eb6834"}
+MODELS = {"ridge": "Ridge", "knn": "kNN", "boosting": "Boosting"}
+SCHEMES = {"random": "Random folds", "grouped": "Grouped by material", "element": "Grouped by element set"}
+COLORS = {"random": "#2a78d6", "grouped": "#eb6834", "element": "#1baf7a"}
 SURFACE, INK, SOFT_INK, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#e1e0d9", "#c3c2b7"
-
-summary = pd.read_csv(OUT / "summary.csv").set_index(["scheme", "model"])
-paired = pd.read_csv(OUT / "paired.csv").set_index(["a", "b"])
-positions = np.arange(len(MODELS))
 
 plt.rcParams.update(
     {
@@ -28,26 +25,31 @@ plt.rcParams.update(
         "ytick.color": SOFT_INK,
     }
 )
-fig, (left, right) = plt.subplots(
-    1, 2, figsize=(8.2, 4.3), dpi=200, width_ratios=[1.7, 1], facecolor=SURFACE
-)
+summary = pd.read_csv(OUT / "summary.csv").set_index(["scheme", "model"])
+paired = pd.read_csv(OUT / "paired.csv").set_index(["a", "b"])
+positions = np.arange(len(MODELS))
 
-for ax in (left, right):
+
+def style(ax, grid_axis):
     ax.set_facecolor(SURFACE)
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.spines["bottom"].set_color(AXIS)
     ax.tick_params(length=0)
-    ax.grid(axis="y", color=GRID, linewidth=0.7)
+    ax.grid(axis=grid_axis, color=GRID, linewidth=0.7)
     ax.set_axisbelow(True)
+
+
+# figure 1: CV RMSE per model and scheme, and how much grouping adds over random folds
+fig, (left, right) = plt.subplots(1, 2, figsize=(8.2, 4.1), dpi=200, width_ratios=[1.6, 1], facecolor=SURFACE)
+for ax in (left, right):
+    style(ax, "y")
     ax.set_xticks(positions, MODELS.values())
 
-# left: RMSE per model, the two schemes side by side
-width = 0.3
-for scheme, shift in (("random", -0.16), ("grouped", 0.16)):
+width = 0.27
+for i, scheme in enumerate(SCHEMES):
     rows = summary.loc[scheme].loc[list(MODELS)]
-    x = positions + shift
-    left.bar(x, rows.rmse_mean, width, color=COLORS[scheme], label=f"{scheme.capitalize()} folds")
-    left.text(x[0], 16, scheme.capitalize(), rotation=90, ha="center", va="center", fontsize=9, color="white")
+    x = positions + (i - 1) * (width + 0.015)
+    left.bar(x, rows.rmse_mean, width, color=COLORS[scheme], label=SCHEMES[scheme])
     left.errorbar(
         x,
         rows.rmse_mean,
@@ -55,28 +57,69 @@ for scheme, shift in (("random", -0.16), ("grouped", 0.16)):
         fmt="none",
         ecolor=INK,
         elinewidth=1,
-        capsize=3,
+        capsize=2.5,
     )
-    if scheme == "grouped":
-        for xi, mean, top in zip(x, rows.rmse_mean, rows.ci_high):
-            left.text(xi, top + 0.7, f"{mean:.1f}", ha="center", fontsize=9)
-
-left.set_ylim(0, 39)
 left.set_ylabel("5-fold CV RMSE (K)")
-left.set_title("RMSE by model", loc="left", fontsize=11)
-left.legend(frameon=False, loc="upper right")
+left.set_title("CV RMSE by model", loc="left", fontsize=11)
+left.legend(frameon=False, loc="upper right", fontsize=9)
+left.set_ylim(0, summary.loc[(slice(None), list(MODELS)), "ci_high"].max() * 1.25)
 
-# right: how much worse grouped folds are, paired on the same bootstrap draws
-gaps = paired.loc[[(f"grouped {m}", f"random {m}") for m in MODELS]]
+for scheme, shift in (("grouped", -0.12), ("element", 0.12)):
+    gaps = paired.loc[[(f"{scheme} {m}", f"random {m}") for m in MODELS]]
+    x = positions + shift
+    right.vlines(x, gaps.ci_low, gaps.ci_high, color=COLORS[scheme], linewidth=2)
+    right.scatter(x, gaps.diff_mean, s=40, color=COLORS[scheme], edgecolor=SURFACE, linewidth=1.5, zorder=3)
 right.axhline(0, color=AXIS, linewidth=1)
-right.vlines(positions, gaps.ci_low, gaps.ci_high, color=SOFT_INK, linewidth=2)
-right.scatter(positions, gaps.diff_mean, s=45, color=SOFT_INK, edgecolor=SURFACE, linewidth=1.5, zorder=3)
-for i in (2, 3):
-    right.text(i + 0.13, gaps.diff_mean.iloc[i], f"+{gaps.diff_mean.iloc[i]:.2f}", va="center", fontsize=9)
-right.set_xlim(-0.5, 3.75)
-right.set_ylim(-0.1, 0.85)
-right.set_ylabel("Grouped minus random RMSE (K)")
-right.set_title("Extra error under grouped folds", loc="left", fontsize=11)
-
+right.set_xlim(-0.5, len(MODELS) - 0.5)
+right.set_ylabel("Extra RMSE over random folds (K)")
+right.set_title("Cost of grouping", loc="left", fontsize=11)
 fig.tight_layout()
-fig.savefig(OUT / "baseline.png", facecolor=SURFACE)
+fig.savefig(OUT / "cv_rmse.png", facecolor=SURFACE)
+plt.close(fig)
+
+# figure 2: the sealed test set, split by seen and unseen element sets, next to the CV estimates
+test_path = OUT / "test.csv"
+if test_path.exists():
+    test = pd.read_csv(test_path)
+    fig, ax = plt.subplots(figsize=(8.2, 3.6), dpi=200, facecolor=SURFACE)
+    style(ax, "x")
+    ax.spines["left"].set_visible(False)
+    for i, model in enumerate(MODELS):
+        y = len(MODELS) - 1 - i
+        for scheme in SCHEMES:
+            ax.scatter(
+                summary.loc[(scheme, model), "rmse_mean"],
+                y + 0.22,
+                s=45,
+                color=COLORS[scheme],
+                edgecolor=SURFACE,
+                linewidth=1.5,
+                zorder=3,
+                label=f"CV, {SCHEMES[scheme].lower()}" if i == 0 else None,
+            )
+        row = test[(test.model == model) & (test.chosen_by == "grouped")].iloc[0]
+        for subset, face, name, shift in (
+            ("seen", INK, "Test, element set seen in training", 0.0),
+            ("unseen", SURFACE, "Test, element set unseen", -0.22),
+        ):
+            mean = row[f"{subset}_rmse"]
+            ax.errorbar(
+                mean,
+                y + shift,
+                xerr=[[mean - row[f"{subset}_ci_low"]], [row[f"{subset}_ci_high"] - mean]],
+                fmt="D",
+                markersize=6,
+                color=INK,
+                markerfacecolor=face,
+                elinewidth=1,
+                capsize=2.5,
+                label=name if i == 0 else None,
+            )
+    ax.set_yticks(range(len(MODELS)), list(MODELS.values())[::-1])
+    ax.set_ylim(-0.55, len(MODELS) - 0.5)
+    ax.set_xlabel("RMSE (K)")
+    ax.set_title("Sealed test set against the CV estimates", loc="left", fontsize=11)
+    ax.legend(frameon=False, fontsize=8, loc="center left", bbox_to_anchor=(1.0, 0.5))
+    fig.tight_layout()
+    fig.savefig(OUT / "test_rmse.png", facecolor=SURFACE)
+    plt.close(fig)
