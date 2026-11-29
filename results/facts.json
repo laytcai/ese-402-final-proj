@@ -7,6 +7,15 @@
   "materials_with_several_spellings": 345,
   "rows_in_those_materials": 1491,
   "exact_duplicate_rows": 66,
+  "element_sets": 3365,
+  "largest_element_sets": {
+    "O-Cu-Y-Ba": 720,
+    "O-Cu-Sr-La": 358,
+    "O-Ca-Cu-Sr-Bi": 323,
+    "O-Cu-Zn-Y-Ba": 267,
+    "O-Cu-Y-Ba-Pr": 254
+  },
+  "single_row_element_sets": 1169,
   "tc_min": 0.00021,
   "tc_median": 20.0,
   "tc_mean": 34.421219135352494,
@@ -25,10 +34,18 @@
     "rmse_sd_over_splits": 0.16620094220586568,
     "r2": 0.7363805803817184
   },
+  "paper_check_boosting": {
+    "rmse": 9.340687814930726,
+    "rmse_sd_over_splits": 0.16171354462349136,
+    "r2": 0.9258574426099163
+  },
   "sealed_rows": 4241,
   "sealed_materials": 3034,
+  "sealed_unseen_rows": 533,
+  "sealed_unseen_materials": 353,
   "dev_rows": 17022,
   "dev_materials": 12136,
+  "dev_element_sets": 3046,
   "repeats_dev_rows": {
     "repeated_rows": 6833,
     "repeated_materials": 1947,
@@ -38,5 +55,14 @@
     "floor_rmse_repeated_rows": 6.557692991733547,
     "floor_rmse_all_rows": 4.154813154174854
   },
-  "share_with_copy_in_training_random_folds": 0.3731288920220891
+  "share_with_copy_in_training_random_folds": 0.3731288920220891,
+  "share_with_element_set_in_training": {
+    "random": 0.9197509105863,
+    "grouped": 0.8604629303254612,
+    "element": 0.0
+  },
+  "element_fold_rows_min_max": [
+    2739,
+    4236
+  ]
 }
