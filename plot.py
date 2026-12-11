@@ -1,4 +1,5 @@
-# Figures: CV RMSE by model under the three schemes, and the sealed test set against the CV estimates.
+# Figures: CV RMSE by model under the three schemes, the sealed test set against the CV estimates,
+# and the CV error over each tuning grid.
 # Run after analysis.py, and after analysis.py --test for the second figure.
 
 from pathlib import Path
@@ -123,3 +124,47 @@ if test_path.exists():
     fig.tight_layout()
     fig.savefig(OUT / "test_rmse.png", facecolor=SURFACE)
     plt.close(fig)
+
+# figure 3: CV RMSE over each tuning grid, with the setting CV chose for each scheme
+tuning = pd.read_csv(OUT / "tuning.csv")
+GRIDS = {
+    "ridge": ("Ridge", r"$\lambda$ (log scale)"),
+    "pcr": ("PCR", "Components $M$"),
+    "knn": ("kNN", "Neighbors $k$"),
+    "boosting": ("Boosting", "Depth / trees"),
+}
+fig, axes = plt.subplots(1, 4, figsize=(7.0, 2.7), dpi=200, facecolor=SURFACE)
+for ax, (model, (title, xlabel)) in zip(axes, GRIDS.items()):
+    style(ax, "y")
+    for scheme in SCHEMES:
+        curve = tuning[(tuning.scheme == scheme) & (tuning.model == model)].reset_index(drop=True)
+        chosen = summary.loc[(scheme, model), "setting"]
+        if model == "boosting":
+            # the nine settings in grid order, labeled depth/trees
+            x = np.arange(len(curve))
+            pick = curve.index[curve.setting == chosen][0]
+            ax.plot(x, curve.rmse_mean, color=COLORS[scheme], linewidth=1.3, marker="o", markersize=2.5)
+        else:
+            x = curve.setting.astype(float)
+            pick = np.flatnonzero(np.isclose(x, float(chosen)))[0]
+            ax.plot(x, curve.rmse_mean, color=COLORS[scheme], linewidth=1.3)
+        ax.scatter(
+            x[pick], curve.rmse_mean[pick], s=36, color=COLORS[scheme], edgecolor=INK, linewidth=0.8, zorder=3
+        )
+    if model == "ridge":
+        ax.set_xscale("log")
+    if model == "boosting":
+        labels = [s.replace("depth ", "").replace(" trees", "").replace(", ", "/") for s in curve.setting]
+        ax.set_xticks(x, labels, rotation=60, fontsize=7)
+    ax.set_title(title, loc="left", fontsize=10)
+    ax.set_xlabel(xlabel, fontsize=8.5)
+    ax.tick_params(labelsize=7.5)
+axes[0].set_ylabel("5-fold CV RMSE (K)", fontsize=8.5)
+handles = [plt.Line2D([], [], color=COLORS[s], linewidth=1.3, label=SCHEMES[s]) for s in SCHEMES]
+handles.append(
+    plt.Line2D([], [], color=SOFT_INK, marker="o", linestyle="none", markeredgecolor=INK, label="Chosen by CV")
+)
+fig.legend(handles=handles, frameon=False, fontsize=8.5, ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.0))
+fig.tight_layout(rect=(0, 0, 1, 0.92))
+fig.savefig(OUT / "tuning.png", facecolor=SURFACE)
+plt.close(fig)

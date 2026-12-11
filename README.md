@@ -22,6 +22,7 @@ python3 -m venv .venv
 |---|---|
 | `results/cv_rmse.png` | CV RMSE per model under the three schemes, and the cost of grouping |
 | `results/test_rmse.png` | Test RMSE on seen and unseen element sets, next to the CV estimates |
+| `results/tuning.png` | CV RMSE over each tuning grid, with the setting CV chose under each scheme |
 | `results/summary.csv` | RMSE, chosen setting and 95% intervals for each model and scheme |
 | `results/paired.csv` | Paired differences between models and between schemes |
 | `results/tuning.csv` | CV error for every setting on every grid |
